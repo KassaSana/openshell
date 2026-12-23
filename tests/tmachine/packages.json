@@ -1,0 +1,35 @@
+{
+  "docker": {
+    "containerd.io_2.4.2-4~ubuntu.24.04~noble": {
+      "aarch64": "dbe11a6f0fe1b5ecd761b4af824b7dd4e2011373c01724ef394dc252c04f500b",
+      "x86_64": "15cc3d6c64422ed278f60cb3c9a5df760a3de38055affc335c6ee40c12411b75"
+    },
+    "docker-buildx-plugin_0.39.1-1~ubuntu.24.04~noble": {
+      "aarch64": "e9d8cb9bf7683a576c6ce4469799af65c78eec195bdc23ca3bc219cb3a83b35a",
+      "x86_64": "a9ecd4ab59dbd52f395d07712a840bc7d145c5f8bec4880d5531e0443aeceba5"
+    },
+    "docker-ce-cli_29.10.1-1~ubuntu.24.04~noble": {
+      "aarch64": "3dc9544194b430269f5781fb760ec11f03d7e3eff84fc3c4ed3a4e09288e68e4",
+      "x86_64": "0d5ea2fbce633569e771faa9af8c983721b7403a4096e3c7e9f98287de316574"
+    },
+    "docker-ce-rootless-extras_29.10.1-1~ubuntu.24.04~noble": {
+      "aarch64": "d9b6cbf6982a8782f856660955f3807f93af6111008df968b28039468c153196",
+      "x86_64": "c8b0a629f2736c9503eb1ec5b1455b51988836056a07db9ca5e8ce1f9e90bdb1"
+    },
+    "docker-ce_29.10.1-1~ubuntu.24.04~noble": {
+      "aarch64": "3e8615647ba388b370b940ce7424044ed7f969ca8cc5f11888475fd5fd55ad41",
+      "x86_64": "79d7738aaf80901e4f7670d6307aaf140602838190d95c401e3d81de2e2e3b49"
+    },
+    "docker-compose-plugin_5.8.1-1~ubuntu.24.04~noble": {
+      "aarch64": "e0c8b0f818e9060241810e3852486393ca906d02386d569956f1fa32ac92e30f",
+      "x86_64": "9929835b00e60dadf2e8e7b843c2cd3fc3920cc3ea7148db4d1f15c9287eae10"
+    }
+  },
+  "fedora": [
+    "git-core"
+  ],
+  "snapshot": "20260601T000000Z",
+  "ubuntu": [
+    "pigz"
+  ]
+}

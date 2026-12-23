@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+- name: Resolve packages in a disposable stock guest
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    output: "{{ lookup('ansible.builtin.env', 'TMACHINE_LOCK_DIR') }}"
+  tasks:
+    - name: Require the lock driver
+      ansible.builtin.assert:
+        that: output | length > 0
+
+    - name: Copy resolver inputs
+      ansible.builtin.copy:
+        src: "{{ output }}/{{ item }}"
+        dest: "/root/{{ item }}"
+        mode: "0600"
+      loop: [resolve.py, requests.json]
+
+    - name: Resolve against installed packages
+      ansible.builtin.command: /usr/bin/python3 /root/resolve.py
+
+    - name: Return the resolved package set
+      ansible.builtin.fetch:
+        src: /root/result.json
+        dest: "{{ output }}/result.json"
+        flat: true

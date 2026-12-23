@@ -281,3 +281,31 @@ nix run .#openshell-test-runner -- run \
   --environment ubuntu-k3s --installer k3s \
   --family conformance --package smoke
 ```
+
+## Refresh package-manager layers
+
+Edit `packages.json` to change the requested packages, Ubuntu snapshot, or
+versioned Docker inputs. Docker publishes its own debs outside Ubuntu, so
+their vendor URLs and expected hashes remain explicit inputs. Run from the
+repository root with the normal tmachine prerequisites and network access:
+
+```sh
+python3 tests/tmachine/scripts/lock-packages.py
+```
+
+Run once on each supported architecture, carrying forward the first result.
+The command boots stock Ubuntu and Fedora guests with the empty installer.
+APT and DNF resolve against their installed package databases without weak
+dependencies. The resolver checks the signed Koji copy against the release
+RPM before recording it. Both guests must succeed before the native section
+of `packages.lock.json` changes. The initial Fedora entries retain the
+release and archive mirrors until refreshed in the corresponding guest.
+
+Review the diff, repeat with unchanged inputs, and check both offline
+installations in the resulting environments. New files must be tracked for
+the flake to see them.
+
+```sh
+python3 tests/tmachine/scripts/test_lock_packages.py
+nix build --no-link .#tmachine-envs.ubuntu-docker-rootful .#tmachine-envs.fedora-podman-rootful
+```

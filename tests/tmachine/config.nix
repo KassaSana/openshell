@@ -177,6 +177,11 @@ let
 
   testsuites = [
     {
+      name = "lock-packages";
+      playbooks = [ "${ansible}/playbooks/lock-packages.yaml" ];
+      inputs = { };
+    }
+    {
       name = "shell";
       playbooks = [ "${ansible}/playbooks/shell.yaml" ];
       inputs = { };
