@@ -123,11 +123,10 @@ let
           url = "https://download.docker.com/linux/ubuntu";
           suite = "noble";
           component = "stable";
-          key = "${pkgs.fetchurl {
-            name = "docker-apt-key.asc";
+          key = {
             url = "https://download.docker.com/linux/ubuntu/gpg";
             sha256 = "1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570";
-          }}";
+          };
         }
       ];
       packages = [
@@ -151,7 +150,7 @@ let
   };
 
   # A layer's locked packages. The lock is only valid for the base image and
-  # packages it was resolved for.
+  # request it was resolved for.
   lock = builtins.fromJSON (builtins.readFile ./packages-lock.json);
   architecture = pick {
     aarch64 = "aarch64";
@@ -161,13 +160,14 @@ let
     name:
     let
       request = requests.${name};
-      locked = lock.${name}.${architecture} or { };
+      locked = lock.${name} or { };
+      pins = locked.${architecture} or { };
     in
     assert pkgs.lib.assertMsg (
-      (locked.base or null) == images.cloudImages.${request.distro}.${architecture}.outputHash
-      && (locked.requested or null) == request.packages
+      (pins.base or null) == images.cloudImages.${request.distro}.${architecture}.outputHash
+      && (locked.request or null) == request
     ) "packages-lock.json is out of date for ${name}; run `nix run .#lock-tmachine-packages` on Linux";
-    map (package: pkgs.fetchurl { inherit (package) name url sha256; }) locked.packages;
+    map (package: pkgs.fetchurl { inherit (package) name url sha256; }) pins.packages;
 
 in
 {

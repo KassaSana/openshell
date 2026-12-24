@@ -104,8 +104,10 @@ def check_exact_versions(packages: list[dict[str, str]], requested: list[str]) -
 
 
 def resolve_ubuntu(
-    request: dict, arch: str, root: Path, work: Path
+    layer: dict, arch: str, root: Path, work: Path
 ) -> list[dict[str, str]]:
+    request = layer["request"]
+
     def dump(source: str, target: Path) -> Path:
         # debugfs reports a missing file only on stderr.
         run("debugfs", "-R", f"dump {source} {target}", root)
@@ -138,7 +140,7 @@ def resolve_ubuntu(
             "URIs": repository["url"],
             "Suites": repository["suite"],
             "Components": repository["component"],
-            "Signed-By": repository["key"],
+            "Signed-By": layer["keys"][repository["key"]["url"]],
         }
         for repository in request["repositories"]
     ]
@@ -213,7 +215,7 @@ def koji_package(mirrored: Path, work: Path) -> dict[str, str]:
     source_rpm, header = query(mirrored)
     url = koji_url(mirrored.name, source_rpm)
     copy = work / "koji.rpm"
-    with urllib.request.urlopen(url) as response, copy.open("wb") as file:
+    with urllib.request.urlopen(url, timeout=60) as response, copy.open("wb") as file:
         shutil.copyfileobj(response, file)
     run("rpmkeys", "--checksig", "--nosignature", copy)
     if query(copy) != [source_rpm, header]:
@@ -222,8 +224,9 @@ def koji_package(mirrored: Path, work: Path) -> dict[str, str]:
 
 
 def resolve_fedora(
-    request: dict, arch: str, root: Path, work: Path
+    layer: dict, arch: str, root: Path, work: Path
 ) -> list[dict[str, str]]:
+    request = layer["request"]
     base, install_root, downloads = work / "base", work / "root", work / "rpms"
     for directory in (base, install_root, downloads):
         directory.mkdir()
@@ -267,7 +270,9 @@ baseurl={base_urls}
 gpgkey=file://{key}
 """
     )
+    # dnf refuses to install without root, even into a scratch directory.
     run(
+        "fakeroot",
         "dnf",
         "--assumeyes",
         f"--config={config}",
@@ -285,19 +290,19 @@ gpgkey=file://{key}
 RESOLVERS = {"fedora": resolve_fedora, "ubuntu": resolve_ubuntu}
 
 
-def lock_layer(name: str, request: dict) -> dict:
-    locked = {}
-    for arch, base in request["bases"].items():
+def lock_layer(name: str, layer: dict) -> dict:
+    request = layer["request"]
+    locked = {"request": request}
+    for arch, base in layer["bases"].items():
         print(f"Resolving {name} for {arch}", file=sys.stderr)
         with tempfile.TemporaryDirectory(prefix="tmachine-lock-") as directory:
             work = Path(directory)
             root = root_partition(base["image"], work)
-            packages = RESOLVERS[request["distro"]](request, arch, root, work)
+            packages = RESOLVERS[request["distro"]](layer, arch, root, work)
         if not packages:
             sys.exit(f"the base of {name} already has every requested package")
         locked[arch] = {
             "base": base["hash"],
-            "requested": request["packages"],
             "packages": sorted(packages, key=lambda package: package["name"]),
         }
     return locked
@@ -306,8 +311,8 @@ def lock_layer(name: str, request: dict) -> dict:
 def main() -> None:
     requests, lock = Path(sys.argv[1]), Path(sys.argv[2])
     locked = {
-        name: lock_layer(name, request)
-        for name, request in json.loads(requests.read_text()).items()
+        name: lock_layer(name, layer)
+        for name, layer in json.loads(requests.read_text()).items()
     }
     lock.write_text(json.dumps(locked, indent=2, sort_keys=True) + "\n")
 

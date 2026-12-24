@@ -63,7 +63,7 @@ def test_koji_url_uses_the_source_package() -> None:
 def test_failed_layer_leaves_the_lock_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def lock_layer(name: str, _request: dict) -> dict:
+    def lock_layer(name: str, _layer: dict) -> dict:
         if name == "second":
             sys.exit("cannot resolve")
         return {}
