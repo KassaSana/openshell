@@ -44,8 +44,9 @@ def test_packages_outside_the_snapshot_need_exact_versions() -> None:
         {"name": "pigz_2.8-1_amd64.deb", "url": PIGZ},
     ]
     lock_packages.check_exact_versions(packages, ["docker-ce=5:29.10.1-1", "pigz"])
-    with pytest.raises(SystemExit, match="exact version of docker-ce"):
-        lock_packages.check_exact_versions(packages, ["docker-ce", "pigz"])
+    for request in ("docker-ce", "docker-ce=5:29*"):
+        with pytest.raises(SystemExit, match="exact version of docker-ce"):
+            lock_packages.check_exact_versions(packages, [request, "pigz"])
 
 
 def test_koji_url_uses_the_source_package() -> None:

@@ -96,7 +96,12 @@ def check_exact_versions(packages: list[dict[str, str]], requested: list[str]) -
 
     Otherwise the next release would change the lock with the same requests.
     """
-    exact = {request.split("=")[0] for request in requested if "=" in request}
+    # apt also takes patterns such as `docker-ce=5:29*`, which aren't exact.
+    exact = {
+        match[1]
+        for request in requested
+        if (match := re.fullmatch(r"([^=]+)=[A-Za-z0-9.+~:-]+", request))
+    }
     for package in packages:
         name = package["name"].split("_")[0]
         if not package["url"].startswith(f"{UBUNTU_SNAPSHOT}/") and name not in exact:
@@ -142,7 +147,7 @@ def resolve_ubuntu(
             "Components": repository["component"],
             "Signed-By": layer["keys"][repository["key"]["url"]],
         }
-        for repository in request["repositories"]
+        for repository in request.get("repositories", [])
     ]
     (apt / "etc/sources.list.d/lock.sources").write_text(
         "\n".join(
@@ -213,6 +218,8 @@ def koji_package(mirrored: Path, work: Path) -> dict[str, str]:
         ).split("\n")
 
     source_rpm, header = query(mirrored)
+    if not re.fullmatch("[0-9a-f]{64}", header):
+        sys.exit(f"{mirrored.name} has no SHA-256 header digest")
     url = koji_url(mirrored.name, source_rpm)
     copy = work / "koji.rpm"
     with urllib.request.urlopen(url, timeout=60) as response, copy.open("wb") as file:
