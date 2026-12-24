@@ -1,4 +1,32 @@
 {
+  "fedora": {
+    "aarch64": {
+      "base": "sha256-VcYKO4DTYWoIcFr9BFnnX+nwPFSrp6RuQAKkGnL6DVs=",
+      "packages": [
+        {
+          "name": "git-core-2.53.0-1.fc44.aarch64.rpm",
+          "sha256": "d26420cb57787420e6fdd575952d11caa03d4b86f940d57ab7654ade5f689844",
+          "url": "https://kojipkgs.fedoraproject.org/packages/git/2.53.0/1.fc44/aarch64/git-core-2.53.0-1.fc44.aarch64.rpm"
+        }
+      ],
+      "requested": [
+        "git-core"
+      ]
+    },
+    "x86_64": {
+      "base": "sha256-KGgP5bNxpaguv0OjGSbghqFo5ZlJ0DlpxQk+cHH5C38=",
+      "packages": [
+        {
+          "name": "git-core-2.53.0-1.fc44.x86_64.rpm",
+          "sha256": "501468a364b7de9f82ec2f493589cb32c33ec49abd78b52b5ee35bc502ae0131",
+          "url": "https://kojipkgs.fedoraproject.org/packages/git/2.53.0/1.fc44/x86_64/git-core-2.53.0-1.fc44.x86_64.rpm"
+        }
+      ],
+      "requested": [
+        "git-core"
+      ]
+    }
+  },
   "ubuntu-docker": {
     "aarch64": {
       "base": "sha256-r6E5usbyYpweHy+PNCFfOprZd5gBvLlFUhuhpFAWdD8=",
