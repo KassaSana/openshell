@@ -22968,6 +22968,71 @@ mod tests {
         assert_eq!(event["unmapped"]["actor"], AUTO_REJECT_ACTOR);
     }
 
+    async fn draft_chunk_status(state: &Arc<ServerState>, chunk_id: &str) -> (String, String) {
+        let chunk = state
+            .store
+            .get_draft_chunk(chunk_id)
+            .await
+            .unwrap()
+            .expect("chunk present");
+        (chunk.status, chunk.rejection_reason)
+    }
+
+    /// A repeated denial folds into the draft the operator already rejected.
+    /// That draft must not supersede the agent's pending proposal (#6330).
+    #[tokio::test]
+    async fn operator_rejected_draft_does_not_supersede_pending_agent_proposal() {
+        let state = test_server_state().await;
+        let sandbox = "rejected-draft";
+        seed_ready_sandbox(&state, sandbox).await;
+        let draft = submit_example_chunk(&state, sandbox, "mechanistic").await;
+        handle_reject_draft_chunk(
+            &state,
+            with_user(Request::new(RejectDraftChunkRequest {
+                workspace_scope: Some(openshell_core::proto::workspace_selector("default")),
+                sandbox: sandbox.to_string(),
+                chunk_id: draft.clone(),
+                reason: "too broad".to_string(),
+                ..Default::default()
+            })),
+        )
+        .await
+        .unwrap();
+        let agent = submit_example_chunk(&state, sandbox, "agent_authored").await;
+        assert_eq!(draft_chunk_status(&state, &agent).await.0, "pending");
+
+        let resubmitted = submit_example_chunk(&state, sandbox, "mechanistic").await;
+
+        assert_eq!(resubmitted, draft, "the repeated denial reuses the draft");
+        assert_eq!(draft_chunk_status(&state, &draft).await.0, "rejected");
+        assert_eq!(
+            draft_chunk_status(&state, &agent).await,
+            ("pending".to_string(), String::new()),
+            "already rejected draft {draft} superseded the agent's proposal"
+        );
+    }
+
+    /// The same, when the agent's own proposal superseded the draft (#6330).
+    #[tokio::test]
+    async fn superseded_draft_does_not_supersede_pending_agent_proposal() {
+        let state = test_server_state().await;
+        let sandbox = "superseded-draft";
+        seed_ready_sandbox(&state, sandbox).await;
+        let draft = submit_example_chunk(&state, sandbox, "mechanistic").await;
+        let agent = submit_example_chunk(&state, sandbox, "agent_authored").await;
+        assert_eq!(draft_chunk_status(&state, &draft).await.0, "rejected");
+        assert_eq!(draft_chunk_status(&state, &agent).await.0, "pending");
+
+        let resubmitted = submit_example_chunk(&state, sandbox, "mechanistic").await;
+
+        assert_eq!(resubmitted, draft, "the repeated denial reuses the draft");
+        assert_eq!(
+            draft_chunk_status(&state, &agent).await,
+            ("pending".to_string(), String::new()),
+            "already rejected draft {draft} superseded the agent's proposal"
+        );
+    }
+
     #[tokio::test]
     async fn covered_mechanistic_chunk_emits_config_rejected_from_gateway() {
         let state = test_server_state().await;
